@@ -1,0 +1,1416 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ตลาดออนพลัส - ระบบจัดการร้านค้า</title>
+  <!-- นำเข้า Tailwind CSS สำหรับการตกแต่งที่สวยงามและรองรับมือถือ -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- นำเข้าฟอนต์ภาษาไทยสารบันเพื่อความสวยงามเป็นทางการยิ่งขึ้น -->
+  <link href="https://fonts.googleapis.com/css2?family=Sarabun:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Sarabun', sans-serif;
+    }
+    /* ซ่อน scrollbar สำหรับบางเบราว์เซอร์ แต่ยังเลื่อนได้ */
+    .hide-scroll::-webkit-scrollbar {
+      height: 6px;
+    }
+    .hide-scroll::-webkit-scrollbar-thumb {
+      background-color: #cbd5e1;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- ป้ายเตือนเมื่อรันแบบออฟไลน์/โหมดสาธิตบนเครื่องคอมพิวเตอร์ -->
+  <div id="demo-banner" class="hidden bg-amber-500 text-white text-center py-2 px-4 text-xs font-semibold shadow-inner animate-pulse">
+    ⚠️ คุณกำลังใช้งานใน "โหมดสาธิตแบบเก็บข้อมูลบนเบราว์เซอร์" (ข้อมูลจะถูกบันทึกไว้ในเครื่องนี้อย่างปลอดภัย แม้รีเฟรชข้อมูลก็จะไม่หายไป)
+  </div>
+
+  <!-- หน้าจอสำหรับกำลังโหลดระบบ -->
+  <div id="loading-screen" class="fixed inset-0 bg-slate-50 flex justify-center items-center z-50">
+    <div class="text-center">
+      <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-emerald-500 mx-auto"></div>
+      <p class="mt-4 text-slate-600 font-medium">กำลังเตรียมระบบ ตลาดออนพลัส...</p>
+    </div>
+  </div>
+
+  <!-- หน้าจอแจ้งเตือนข้อความในแอป -->
+  <div id="toast-message" class="hidden fixed bottom-5 right-5 bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg z-50 flex items-center gap-2 transition-all">
+    <span id="toast-icon">ℹ️</span>
+    <span id="toast-text">ข้อความแจ้งเตือน</span>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- หน้าจอลงชื่อเข้าใช้งานแยกสิทธิ์ -->
+  <!-- ========================================================= -->
+  <section id="auth-section" class="flex-1 flex items-center justify-center p-4 my-8">
+    <div class="bg-white rounded-3xl shadow-xl border border-slate-100 p-8 max-w-md w-full">
+      <div class="text-center mb-6">
+        <!-- โลโก้ตลาดสมุทรสงคราม -->
+        <div class="flex justify-center mb-4">
+          <div class="bg-white p-1 rounded-full border-4 border-emerald-500 shadow-md">
+            <svg class="w-40 h-40" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <!-- เข่งไม้ไผ่ -->
+              <circle cx="100" cy="100" r="95" fill="#fdfaf6" stroke="#c084fc" stroke-width="1.5" class="stroke-purple-300"/>
+              <circle cx="100" cy="100" r="93" fill="#fdfaf6" stroke="#b45309" stroke-width="4.5"/>
+              <circle cx="100" cy="100" r="87" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="5 3"/>
+              <circle cx="100" cy="100" r="85" fill="none" stroke="#b45309" stroke-width="1"/>
+
+              <g clip-path="url(#market-clip)">
+                <clipPath id="market-clip">
+                  <circle cx="100" cy="100" r="84" />
+                </clipPath>
+                <!-- ท้องฟ้า -->
+                <rect x="10" y="10" width="180" height="180" fill="url(#sky-grad)"/>
+                <defs>
+                  <linearGradient id="sky-grad" x1="100" y1="15" x2="100" y2="130" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#38bdf8" stop-opacity="0.4"/>
+                    <stop offset="50%" stop-color="#ffedd5" stop-opacity="0.9"/>
+                    <stop offset="100%" stop-color="#fef08a"/>
+                  </linearGradient>
+                </defs>
+                <circle cx="100" cy="85" r="28" fill="#f97316" opacity="0.25"/>
+                <!-- แม่น้ำ -->
+                <path d="M 15 115 Q 60 100 100 110 Q 140 100 185 115 L 185 190 L 15 190 Z" fill="url(#river-grad)"/>
+                <defs>
+                  <linearGradient id="river-grad" x1="100" y1="105" x2="100" y2="185" gradientUnits="userSpaceOnUse">
+                    <stop offset="0%" stop-color="#a5f3fc"/>
+                    <stop offset="40%" stop-color="#22d3ee"/>
+                    <stop offset="100%" stop-color="#0891b2"/>
+                  </linearGradient>
+                </defs>
+                
+                <!-- ทางรถไฟและตลาดร่มหุบ -->
+                <g transform="translate(0, 15)">
+                  <path d="M 15 102 L 185 102" stroke="#78350f" stroke-width="4" stroke-dasharray="8 6" opacity="0.8"/>
+                  <line x1="15" y1="99" x2="185" y2="99" stroke="#94a3b8" stroke-width="2"/>
+                  <line x1="15" y1="105" x2="185" y2="105" stroke="#94a3b8" stroke-width="2"/>
+                </g>
+                <g transform="translate(25, 60)">
+                  <rect x="0" y="10" width="46" height="42" rx="6" fill="#1e40af" stroke="#1e3a8a" stroke-width="2" />
+                  <rect x="3" y="14" width="40" height="15" rx="3" fill="#fef08a" />
+                  <rect x="6" y="16" width="14" height="11" rx="1" fill="#334155" />
+                  <rect x="26" y="16" width="14" height="11" rx="1" fill="#334155" />
+                  <circle cx="12" cy="40" r="4.5" fill="#f97316"/>
+                  <circle cx="34" cy="40" r="4.5" fill="#f97316"/>
+                </g>
+                <path d="M 12 75 L 32 60 L 28 85 Z" fill="#ef4444"/>
+                <path d="M 75 70 L 105 50 L 98 75 Z" fill="#10b981"/>
+
+                <!-- เรืออัมพวา -->
+                <g transform="translate(95, 120)">
+                  <path d="M 5 15 C 20 28, 65 28, 80 15 C 65 34, 20 34, 5 15 Z" fill="#78350f"/>
+                  <path d="M 22 15 C 22 5, 58 5, 58 15 Z" fill="#fef08a" opacity="0.8"/>
+                  <circle cx="32" cy="17" r="5" fill="#f59e0b"/>
+                  <circle cx="42" cy="16" r="4.5" fill="#10b981"/>
+                </g>
+              </g>
+
+              <!-- ประดับตัวอักษรศิลปะ -->
+              <path id="badge-text-path" d="M 18,100 A 82,82 0 0,1 182,100" fill="none"/>
+              <text fill="#ffffff" font-size="12" font-weight="900" letter-spacing="0.5" class="shadow-sm">
+                <textPath href="#badge-text-path" startOffset="50%" text-anchor="middle">ตลาดท้องถิ่น • จังหวัดออนพลัส</textPath>
+              </text>
+            </svg>
+          </div>
+        </div>
+        <h2 class="text-2xl font-bold text-slate-800">ตลาดออนพลัส</h2>
+        <p class="text-xs text-slate-400 mt-1">กรุณาเลือกบทบาทผู้ใช้งานเพื่อเข้าเชื่อมต่อระบบข้อมูล</p>
+      </div>
+
+      <div class="grid grid-cols-2 gap-3 mb-6">
+        <button id="tab-btn-buyer" class="py-2.5 rounded-xl text-sm font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition">
+          🛒 ฉันเป็นผู้ซื้อ
+        </button>
+        <button id="tab-btn-seller" class="py-2.5 rounded-xl text-sm font-bold border border-slate-200 text-slate-500 hover:bg-slate-50 transition">
+          👨‍🌾 ฉันเป็นผู้ขาย/ผู้แนะนำ
+        </button>
+      </div>
+
+      <form id="auth-form" class="space-y-4 hidden">
+        <div class="bg-amber-50 p-3 rounded-xl border border-amber-100 text-xs text-amber-800 mb-2">
+          💡 สิทธิ์ผู้ขายสามารถเพิ่มร้านค้า อาหารทะเล ตลาดนัด ผลไม้ และแก้ไขคลังได้
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">อีเมลผู้ขาย</label>
+          <input id="auth-email" type="email" placeholder="seller@mail.com" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+        </div>
+        <div>
+          <label class="block text-xs font-semibold text-slate-500 mb-1">รหัสผ่าน (ขั้นต่ำ 6 ตัวอักษร)</label>
+          <input id="auth-password" type="password" placeholder="••••••••" class="w-full px-3 py-2.5 border border-slate-200 rounded-xl focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+        </div>
+
+        <button type="submit" id="btn-auth-primary" class="w-full py-3 bg-emerald-600 text-white rounded-xl font-bold hover:bg-emerald-700 transition text-sm flex justify-center items-center gap-1 shadow-md shadow-emerald-100">
+          🔑 ลงชื่อเข้าใช้ (ผู้ขาย)
+        </button>
+        
+        <div class="text-center mt-2">
+          <p class="text-xs text-slate-400">
+            <span id="auth-switch-text">ยังไม่มีบัญชีใช่หรือไม่?</span> 
+            <button type="button" id="btn-auth-switch" class="text-emerald-600 font-bold hover:underline">สมัครสมาชิกที่นี่</button>
+          </p>
+        </div>
+      </form>
+
+      <div id="buyer-panel" class="space-y-4">
+        <div class="bg-blue-50 p-3 rounded-xl border border-blue-100 text-xs text-blue-800 mb-2">
+          💡 สิทธิ์ผู้ซื้อสามารถค้นหาพิกัดตลาดนัด ร้านอาหาร ผลไม้ และซื้อของฝากได้
+        </div>
+        <button id="btn-auth-guest" class="w-full py-3 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition text-sm flex justify-center items-center gap-1 shadow-md shadow-emerald-100">
+          🛍️ เข้าเลือกซื้อและค้นหาร้านค้าทันที
+        </button>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ========================================================= -->
+  <!-- เนื้อหาหลักของร้านค้า -->
+  <!-- ========================================================= -->
+  <div id="main-app-content" class="hidden flex-1 flex flex-col">
+    <!-- แถบเมนูด้านบน -->
+    <header class="bg-emerald-600 text-white shadow-md py-4 px-6 sticky top-0 z-10">
+      <div class="max-w-7xl mx-auto flex flex-col md:flex-row justify-between items-center gap-4">
+        <div class="flex items-center space-x-3">
+          <div class="bg-white p-1 rounded-full border-2 border-amber-300 shadow-sm flex items-center justify-center">
+            <svg class="w-10 h-10" viewBox="0 0 200 200" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <circle cx="100" cy="100" r="95" fill="#fdfaf6" stroke="#b45309" stroke-width="5"/>
+              <g clip-path="url(#header-clip)">
+                <clipPath id="header-clip"><circle cx="100" cy="100" r="90" /></clipPath>
+                <rect x="0" y="0" width="200" height="200" fill="#bae6fd"/>
+                <path d="M 0 120 Q 50 100 100 115 Q 150 100 200 120 L 200 200 L 0 200 Z" fill="#22d3ee"/>
+                <rect x="40" y="70" width="45" height="42" rx="5" fill="#1e40af" stroke="#1e3a8a" stroke-width="1.5" />
+                <path d="M 15 85 L 35 70 L 30 95 Z" fill="#ef4444"/>
+                <path d="M 95 80 L 125 60 L 118 85 Z" fill="#10b981"/>
+              </g>
+            </svg>
+          </div>
+          <div>
+            <h1 class="text-xl font-bold tracking-wide">ตลาดออนพลัส</h1>
+            <p class="text-xs text-emerald-100 font-medium">ศูนย์รวมตลาดนัด อาหารทะเล ผลไม้ และของดีประจำจังหวัด</p>
+          </div>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-3">
+          <div class="flex space-x-1 bg-emerald-700/50 p-1 rounded-xl">
+            <button id="btn-pos" class="px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-emerald-700">
+              🛒 เลือกซื้อสินค้า / ค้นหาร้าน
+            </button>
+            <button id="btn-inventory" class="px-3 py-1.5 rounded-lg text-sm font-semibold transition text-white hover:bg-emerald-600 hidden">
+              📦 จัดการคลังและร้านค้า
+            </button>
+            <button id="btn-sales" class="px-3 py-1.5 rounded-lg text-sm font-semibold transition text-white hover:bg-emerald-600">
+              📊 สรุปรายงาน
+            </button>
+          </div>
+
+          <div class="flex items-center space-x-2 bg-emerald-850/40 px-3 py-1.5 rounded-xl border border-emerald-500/30 text-xs">
+            <span class="font-medium" id="header-user-display">👤 ผู้ใช้งาน</span>
+            <span class="bg-amber-400 text-amber-950 font-bold px-2 py-0.5 rounded text-[10px]" id="header-role-badge">ผู้ซื้อ</span>
+            <button id="btn-signout" class="ml-2 px-2 py-1 bg-rose-500 hover:bg-rose-600 text-white rounded-lg font-bold transition flex items-center gap-0.5">🚪 ออก</button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 md:p-6">
+
+      <!-- แท็บที่ 1: หน้าขายสินค้า/ค้นหาร้าน (POS) -->
+      <section id="section-pos" class="block">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <div class="lg:col-span-2">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-bold text-slate-700 flex items-center gap-2">
+                <span>📍</span> รายการตลาดนัด ร้านอาหาร และของดีท้องถิ่น
+              </h2>
+              <span class="text-xs text-slate-450 bg-slate-100 px-2 py-1 rounded-lg">💡 คลิกที่รูปภาพเพื่อดูพิกัดและการเดินทาง</span>
+            </div>
+
+            <!-- แถบกรองตามหมวดหมู่แบบใหม่ดึงดูดสายตา -->
+            <div class="flex gap-2 overflow-x-auto pb-3 mb-4 hide-scroll snap-x" id="category-filter-bar">
+              <!-- ปุ่มหมวดหมู่จะถูกเขียนแบบไดนามิกโดย JavaScript -->
+            </div>
+
+            <div id="pos-products-grid" class="grid grid-cols-2 md:grid-cols-3 gap-4">
+              <!-- ข้อมูลจะแสดงตรงนี้ -->
+            </div>
+          </div>
+
+          <!-- ตะกร้าสินค้า -->
+          <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col h-[calc(100vh-14rem)] min-h-[450px]">
+            <h2 class="text-lg font-bold text-slate-700 mb-4 flex items-center gap-2 pb-3 border-b border-slate-100">
+              <span>🛒</span> ตะกร้าของฝากของคุณ
+            </h2>
+            <div id="cart-items-container" class="flex-1 overflow-y-auto space-y-3 pr-1 hide-scroll"></div>
+            <div class="mt-4 pt-4 border-t border-slate-100 space-y-3">
+              <div class="flex justify-between text-slate-600 text-sm">
+                <span>จำนวนรวม:</span>
+                <span id="cart-total-qty" class="font-semibold">0 ชิ้น</span>
+              </div>
+              <div class="flex justify-between text-lg font-bold text-slate-800">
+                <span>ราคารวมทั้งหมด:</span>
+                <span id="cart-total-price" class="text-emerald-600">฿0</span>
+              </div>
+              <button id="btn-checkout" disabled class="w-full py-3 rounded-xl font-bold text-center transition flex justify-center items-center gap-2 bg-slate-100 text-slate-400 cursor-not-allowed">
+                <span>💸</span> ยืนยันการสั่งซื้อ
+              </button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- แท็บที่ 2: คลังสินค้า (Inventory) สำหรับผู้ขาย -->
+      <section id="section-inventory" class="hidden">
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          
+          <div class="space-y-6">
+            <!-- ปุ่มเพิ่มข้อมูลด่วน -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-5">
+              <h3 class="text-xs font-bold text-slate-400 uppercase tracking-wider mb-3">⚡ เพิ่มพิกัดร้านค้าและสินค้าด่วน</h3>
+              <div class="flex gap-3 overflow-x-auto pb-2 snap-x hide-scroll">
+                <button type="button" onclick="applyPreset('ปูไข่นึ่งนมสด', 1200, 10, 'อาหารทะเลในจังหวัด', '🦀', 'https://images.unsplash.com/photo-1625937751853-df33f770fd1e?auto=format&fit=crop&w=300&q=80', 'ปูไข่เนื้อแน่นๆ นึ่งนมสดหอมหวานมัน เสิร์ฟพร้อมน้ำจิ้มซีฟู้ดรสเด็ด แซ่บจัดจ้านถึงใจ', 'ร้านแดงอาหารทะเล', 'แม่กลอง สมุทรสงคราม (ใกล้ศาลากลางจังหวัด)')" class="shrink-0 w-36 p-3 border border-slate-100 rounded-xl hover:bg-emerald-50 text-left transition active:scale-95 snap-start">
+                  <span class="text-2xl block mb-1">🦀</span>
+                  <p class="text-xs font-bold text-slate-700 line-clamp-1">ปูไข่นึ่งนมสด</p>
+                  <p class="text-[10px] text-emerald-600 font-semibold line-clamp-1">อาหารทะเลในจังหวัด</p>
+                </button>
+                <button type="button" onclick="applyPreset('ส้มโอขาวใหญ่ (ส่งออก)', 120, 30, 'ผลไม้ในจังหวัด', '🍊', 'https://images.unsplash.com/photo-1557800636-894a64c1696f?auto=format&fit=crop&w=300&q=80', 'ส้มโอพันธุ์ขาวใหญ่สมุทรสงคราม รสหวานอมเปรี้ยวเล็กน้อย เกล็ดเนื้อสีน้ำผึ้งสวย ปลอดสารพิษ', 'สวนลุงศิริ ส้มโอขาวใหญ่', 'อ.บางคนที สมุทรสงคราม (มีป้ายบอกทางจากวัดจุฬามณี)')" class="shrink-0 w-36 p-3 border border-slate-100 rounded-xl hover:bg-emerald-50 text-left transition active:scale-95 snap-start">
+                  <span class="text-2xl block mb-1">🍊</span>
+                  <p class="text-xs font-bold text-slate-700 line-clamp-1">ส้มโอขาวใหญ่</p>
+                  <p class="text-[10px] text-emerald-600 font-semibold line-clamp-1">ผลไม้ในจังหวัด</p>
+                </button>
+                <button type="button" onclick="applyPreset('เซ็ตขนมไทยมงคล', 150, 25, 'ตลาดนัดในจังหวัด', '🍡', 'https://images.unsplash.com/photo-1601000676770-07e15d8f61b0?auto=format&fit=crop&w=300&q=80', 'รวมขนมไทยมงคล ทองหยิบ ทองหยอด ฝอยทอง ทำสดใหม่ทุกวัน หอมกลิ่นควันเทียน', 'ตลาดน้ำอัมพวา', 'โครงการอัมพวาชัยพัฒนานุรักษ์ (เปิด ศุกร์-อาทิตย์ 14.00-20.00 น.)')" class="shrink-0 w-36 p-3 border border-slate-100 rounded-xl hover:bg-emerald-50 text-left transition active:scale-95 snap-start">
+                  <span class="text-2xl block mb-1">🍡</span>
+                  <p class="text-xs font-bold text-slate-700 line-clamp-1">เซ็ตขนมไทย</p>
+                  <p class="text-[10px] text-emerald-600 font-semibold line-clamp-1">ตลาดนัดในจังหวัด</p>
+                </button>
+                <button type="button" onclick="applyPreset('ปลาทูซาเตี๊ยะ', 180, 20, 'ร้านอาหารในจังหวัด', '🍲', 'https://images.unsplash.com/photo-1548943487-a2e4f43b4850?auto=format&fit=crop&w=300&q=80', 'ปลาทูต้มเค็มหวานสูตรโบราณ เคี่ยวจนก้างเปื่อย สามารถทานได้ทั้งตัว หอมกลิ่นน้ำตาลมะพร้าว', 'ร้านคุณเป๋า ดอนหอยหลอด', 'ดอนหอยหลอด สมุทรสงคราม (ขับรถเข้าไปสุดทาง ร้านอยู่ซ้ายมือ)')" class="shrink-0 w-36 p-3 border border-slate-100 rounded-xl hover:bg-emerald-50 text-left transition active:scale-95 snap-start">
+                  <span class="text-2xl block mb-1">🍲</span>
+                  <p class="text-xs font-bold text-slate-700 line-clamp-1">ปลาทูซาเตี๊ยะ</p>
+                  <p class="text-[10px] text-emerald-600 font-semibold line-clamp-1">ร้านอาหารในจังหวัด</p>
+                </button>
+              </div>
+            </div>
+
+            <!-- ฟอร์มเพิ่มสินค้า/ร้านค้า -->
+            <div class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 self-start">
+              <h2 class="text-lg font-bold text-slate-700 mb-4 flex items-center gap-2">
+                <span>➕</span> เพิ่มข้อมูลร้านค้าและสินค้า
+              </h2>
+              <form id="add-product-form" class="space-y-4">
+                <div class="grid grid-cols-4 gap-2">
+                  <div class="col-span-3">
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">ชื่อสินค้า / บริการ</label>
+                    <input id="inp-name" type="text" placeholder="เช่น ปูไข่นึ่ง, ส้มโอ, ทัวร์ตลาดน้ำ" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">ไอคอน</label>
+                    <select id="inp-emoji" class="w-full px-2 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white text-center">
+                      <option value="📦">📦</option>
+                      <option value="🦀">🦀</option>
+                      <option value="🦐">🦐</option>
+                      <option value="🐟">🐟</option>
+                      <option value="🍊">🍊</option>
+                      <option value="🥥">🥥</option>
+                      <option value="🍲">🍲</option>
+                      <option value="🍡">🍡</option>
+                      <option value="🛍️">🛍️</option>
+                      <option value="🎪">🎪</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">รายละเอียดสินค้า / โปรโมชัน</label>
+                  <textarea id="inp-description" placeholder="อธิบายจุดเด่นของอาหาร รสชาติ หรือจุดเด่นของตลาดนัด..." rows="2" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm"></textarea>
+                </div>
+
+                <!-- ข้อมูลร้านค้าและแผนที่ -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">ชื่อร้านค้า / สถานที่จำหน่าย</label>
+                    <input id="inp-shop" type="text" placeholder="เช่น ร้านคุณเป๋า, สวนลุงศิริ" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">พิกัด / แผนที่การเดินทาง</label>
+                    <input id="inp-location" type="text" placeholder="เช่น ดอนหอยหลอด ซอย 2..." class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+                  </div>
+                </div>
+
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">ลิงก์ที่อยู่รูปภาพ (Image URL)</label>
+                  <input id="inp-image" type="url" placeholder="วางลิงก์รูปภาพของดีที่นี่" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" />
+                  <div class="mt-2">
+                    <span class="text-[10px] font-semibold text-slate-400 block mb-1">ภาพตัวอย่างด่วน:</span>
+                    <div class="flex gap-2 overflow-x-auto pb-1 hide-scroll">
+                      <button type="button" onclick="selectPresetImage('https://images.unsplash.com/photo-1625937751853-df33f770fd1e?auto=format&fit=crop&w=300&q=80')" class="border border-slate-100 rounded p-1 hover:border-emerald-500 flex-shrink-0 bg-slate-50 text-[10px]">🦀 ปูไข่/ซีฟู้ด</button>
+                      <button type="button" onclick="selectPresetImage('https://images.unsplash.com/photo-1557800636-894a64c1696f?auto=format&fit=crop&w=300&q=80')" class="border border-slate-100 rounded p-1 hover:border-emerald-500 flex-shrink-0 bg-slate-50 text-[10px]">🍊 ผลไม้</button>
+                      <button type="button" onclick="selectPresetImage('https://images.unsplash.com/photo-1548943487-a2e4f43b4850?auto=format&fit=crop&w=300&q=80')" class="border border-slate-100 rounded p-1 hover:border-emerald-500 flex-shrink-0 bg-slate-50 text-[10px]">🍲 ร้านอาหาร</button>
+                      <button type="button" onclick="selectPresetImage('https://images.unsplash.com/photo-1601000676770-07e15d8f61b0?auto=format&fit=crop&w=300&q=80')" class="border border-slate-100 rounded p-1 hover:border-emerald-500 flex-shrink-0 bg-slate-50 text-[10px]">🍡 ขอม/ตลาด</button>
+                    </div>
+                  </div>
+                </div>
+                
+                <div class="grid grid-cols-2 gap-4">
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">ราคา (บาท)</label>
+                    <input id="inp-price" type="number" placeholder="0" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" min="0" step="any" required />
+                  </div>
+                  <div>
+                    <label class="block text-xs font-semibold text-slate-500 mb-1">จำนวนรองรับ/สต็อก</label>
+                    <input id="inp-stock" type="number" placeholder="0" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm" min="0" required />
+                  </div>
+                </div>
+                <div>
+                  <label class="block text-xs font-semibold text-slate-500 mb-1">หมวดหมู่</label>
+                  <select id="inp-category" class="w-full px-3 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-emerald-500 text-sm bg-white font-medium">
+                    <option value="ตลาดนัดในจังหวัด">🎪 ตลาดนัดในจังหวัด</option>
+                    <option value="ผลไม้ในจังหวัด">🍊 ผลไม้ในจังหวัด</option>
+                    <option value="อาหารทะเลในจังหวัด">🦀 อาหารทะเลในจังหวัด</option>
+                    <option value="ร้านอาหารในจังหวัด">🍲 ร้านอาหารในจังหวัด</option>
+                    <option value="ของดีแม่กลอง (อื่นๆ)">ของดีแม่กลอง (อื่นๆ)</option>
+                    <option value="ของฝากและขนมหวาน">ของฝากและขนมหวาน</option>
+                  </select>
+                </div>
+                <button type="submit" class="w-full py-2.5 bg-emerald-600 text-white rounded-lg font-bold hover:bg-emerald-700 transition text-sm flex justify-center items-center gap-1 shadow-sm">
+                  <span>💾</span> บันทึกข้อมูลลงระบบ
+                </button>
+              </form>
+            </div>
+          </div>
+
+          <!-- รายชื่อสินค้าทั้งหมดในระบบ -->
+          <div class="lg:col-span-2 bg-white rounded-2xl shadow-sm border border-slate-100 p-6 overflow-hidden">
+            <div class="flex justify-between items-center mb-4">
+              <h2 class="text-lg font-bold text-slate-700 flex items-center gap-2">
+                <span>📦</span> รายการข้อมูลทั้งหมดในระบบ
+              </h2>
+              <span id="inventory-count" class="text-xs bg-slate-100 text-slate-600 px-3 py-1 rounded-full font-semibold">
+                โหลดคลังสินค้า...
+              </span>
+            </div>
+            
+            <div class="overflow-x-auto hide-scroll">
+              <table class="w-full text-left border-collapse min-w-[600px]">
+                <thead>
+                  <tr class="border-b border-slate-100 text-xs text-slate-400 uppercase tracking-wider">
+                    <th class="py-3 px-4">รูป & ข้อมูลสินค้า/ร้านค้า</th>
+                    <th class="py-3 px-4">หมวดหมู่</th>
+                    <th class="py-3 px-4 text-right">ราคา</th>
+                    <th class="py-3 px-4 text-center">สต็อก</th>
+                    <th class="py-3 px-4 text-center">จัดการ</th>
+                  </tr>
+                </thead>
+                <tbody id="inventory-table-body" class="divide-y divide-slate-100 text-sm">
+                  <!-- ข้อมูลจะอัปเดตจาก Firestore หรือ LocalStorage -->
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- แท็บที่ 3: สรุปรายงานและประวัติ -->
+      <section id="section-sales" class="hidden space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="bg-gradient-to-br from-emerald-500 to-teal-600 text-white rounded-2xl p-6 shadow-sm flex items-center justify-between">
+            <div>
+              <p class="text-emerald-100 text-sm font-semibold" id="sales-total-title">ยอดขายสะสมทั้งหมด</p>
+              <h3 id="sales-total-revenue" class="text-3xl font-extrabold mt-1">฿0</h3>
+            </div>
+            <span class="text-4xl bg-emerald-400/20 p-3 rounded-xl">💰</span>
+          </div>
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-slate-400 text-sm font-semibold" id="sales-orders-title">จำนวนประวัติการซื้อ</p>
+              <h3 id="sales-total-orders" class="text-3xl font-extrabold text-slate-800 mt-1">0 รายการ</h3>
+            </div>
+            <span class="text-4xl bg-blue-50 p-3 rounded-xl">🧾</span>
+          </div>
+          <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100 flex items-center justify-between">
+            <div>
+              <p class="text-slate-400 text-sm font-semibold">ยอดเฉลี่ยต่อออเดอร์</p>
+              <h3 id="sales-avg-order" class="text-3xl font-extrabold text-slate-800 mt-1">฿0</h3>
+            </div>
+            <span class="text-4xl bg-indigo-50 p-3 rounded-xl">📈</span>
+          </div>
+        </div>
+
+        <div id="sales-grid" class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div id="order-history-card" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col h-[500px]">
+            <div class="flex justify-between items-center mb-4 pb-3 border-b border-slate-100">
+              <h2 class="text-lg font-bold text-slate-700 flex items-center gap-2">
+                <span>📋</span> ประวัติการทำรายการล่าสุด
+              </h2>
+              <!-- ปุ่มสำหรับล้างยอดขายทั้งหมด -->
+              <button id="btn-clear-orders" class="hidden px-3 py-1.5 bg-rose-50 hover:bg-rose-100 text-rose-600 rounded-xl text-xs font-bold transition flex items-center gap-1 border border-rose-200">
+                🗑️ ล้างประวัติทั้งหมด
+              </button>
+            </div>
+            <div id="order-history-container" class="flex-1 overflow-y-auto space-y-4 pr-1 hide-scroll"></div>
+          </div>
+          <div id="login-history-card" class="bg-white rounded-2xl shadow-sm border border-slate-100 p-6 flex flex-col h-[500px]">
+            <h2 class="text-lg font-bold text-slate-700 mb-4 flex items-center gap-2 pb-3 border-b border-slate-100">
+              <span>🔑</span> ประวัติการเข้าสู่ระบบล่าสุด
+            </h2>
+            <div id="login-history-container" class="flex-1 overflow-y-auto space-y-3 pr-1 hide-scroll"></div>
+          </div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- ส่วนท้าย -->
+    <footer class="bg-slate-100 py-6 border-t border-slate-200 mt-12 text-center text-xs text-slate-400">
+      <p>© 2026 ตลาดออนพลัส (Talat On-Plus) — เว็บไซต์รวมร้านอาหาร ตลาดนัด และของดีประจำจังหวัด</p>
+    </footer>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- หน้าจอป๊อปอัปดูรายละเอียดสินค้าพร้อมแผนที่ร้าน -->
+  <!-- ========================================================= -->
+  <div id="detail-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-all duration-300">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform scale-95 transition-transform duration-300 flex flex-col max-h-[90vh]">
+      <div class="relative h-64 md:h-72 w-full bg-emerald-50 flex items-center justify-center border-b border-slate-100 overflow-hidden shrink-0">
+        <button id="detail-modal-close" class="absolute top-4 right-4 bg-white/90 hover:bg-white text-slate-700 w-10 h-10 rounded-full flex items-center justify-center shadow-md transition-all active:scale-95 text-xl font-bold z-10">✕</button>
+        <img id="detail-img" class="w-full h-full object-cover hidden" src="" alt="ของดีแม่กลอง" />
+        <div id="detail-emoji-container" class="absolute inset-0 flex items-center justify-center text-8xl">📦</div>
+      </div>
+      
+      <div class="p-6 overflow-y-auto space-y-4 hide-scroll">
+        <div class="flex justify-between items-start gap-4">
+          <div>
+            <span id="detail-category" class="text-xs bg-emerald-100 text-emerald-800 px-2.5 py-1 rounded-full font-bold">ของดีแม่กลอง</span>
+            <h3 id="detail-name" class="text-xl md:text-2xl font-bold text-slate-800 mt-2">ชื่อสินค้าประวัติศาสตร์</h3>
+          </div>
+          <div class="text-right shrink-0">
+            <span id="detail-price" class="text-2xl md:text-3xl font-extrabold text-emerald-600 block">฿0</span>
+            <span id="detail-stock" class="text-xs font-semibold px-2 py-0.5 rounded inline-block mt-1">เหลือ 0 ชิ้น</span>
+          </div>
+        </div>
+        
+        <div class="border-t border-slate-100 pt-4 space-y-2">
+          <h4 class="text-xs font-bold text-slate-400 uppercase tracking-wider">🌾 รายละเอียด / โปรโมชัน</h4>
+          <p id="detail-desc" class="text-sm text-slate-600 leading-relaxed min-h-[40px] whitespace-pre-line"></p>
+        </div>
+
+        <!-- ข้อมูลร้านค้าและแผนที่ -->
+        <div id="detail-location-container" class="bg-slate-50 p-3 rounded-xl border border-slate-100 text-sm hidden">
+          <div class="flex items-start gap-3 mb-2.5">
+             <div class="w-8 h-8 rounded-full bg-emerald-100 text-emerald-600 flex items-center justify-center shrink-0">🏪</div>
+             <div>
+               <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">ชื่อร้านค้า / แหล่งจำหน่าย</p>
+               <p id="detail-shop" class="font-semibold text-slate-700">-</p>
+             </div>
+          </div>
+          <div class="flex items-start gap-3">
+             <div class="w-8 h-8 rounded-full bg-blue-100 text-blue-600 flex items-center justify-center shrink-0">📍</div>
+             <div>
+               <p class="text-[10px] text-slate-400 font-bold uppercase tracking-wider">พิกัด / การเดินทาง</p>
+               <p id="detail-location" class="text-slate-600 text-xs">-</p>
+             </div>
+          </div>
+        </div>
+
+        <div class="pt-2">
+          <button id="detail-btn-add-to-cart" class="w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition-all text-sm flex justify-center items-center gap-2 shadow-lg shadow-emerald-100 active:scale-[0.98]">
+            🛒 เพิ่มของชิ้นนี้ลงตะกร้าสินค้า
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- หน้าจอป๊อปอัปยืนยันการลบประวัติการขาย -->
+  <!-- ========================================================= -->
+  <div id="confirm-modal" class="hidden fixed inset-0 bg-slate-900/60 backdrop-blur-sm flex justify-center items-center z-50 p-4 transition-all duration-300">
+    <div class="bg-white rounded-3xl shadow-2xl max-w-sm w-full p-6 transform scale-95 transition-transform duration-300 space-y-4">
+      <div class="text-center">
+        <span class="text-4xl block mb-2">🚨</span>
+        <h3 class="text-lg font-bold text-slate-800">ยืนยันการลบประวัติการขาย?</h3>
+        <p class="text-xs text-slate-500 mt-2 leading-relaxed">ข้อมูลยอดขายสะสมและประวัติการทำรายการทั้งหมดจะถูกลบอย่างถาวรและไม่สามารถกู้คืนได้</p>
+      </div>
+      <div class="grid grid-cols-2 gap-3 pt-2">
+        <button id="confirm-modal-cancel" class="py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-600 rounded-xl font-bold text-xs transition">ยกเลิก</button>
+        <button id="confirm-modal-yes" class="py-2.5 bg-rose-600 hover:bg-rose-700 text-white rounded-xl font-bold text-xs transition shadow-md shadow-rose-100">ลบทั้งหมด</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    function applyPreset(name, price, stock, category, emoji, imageUrl, description, shopName, location) {
+      document.getElementById('inp-name').value = name;
+      document.getElementById('inp-price').value = price;
+      document.getElementById('inp-stock').value = stock;
+      document.getElementById('inp-category').value = category;
+      document.getElementById('inp-emoji').value = emoji;
+      document.getElementById('inp-image').value = imageUrl || "";
+      document.getElementById('inp-description').value = description || "";
+      document.getElementById('inp-shop').value = shopName || "";
+      document.getElementById('inp-location').value = location || "";
+      
+      const toast = document.getElementById("toast-message");
+      document.getElementById("toast-icon").textContent = emoji;
+      document.getElementById("toast-text").textContent = `ดึงข้อมูลและเตรียมเขียนพิกัด "${name}" แล้ว!`;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 2000);
+    }
+
+    function selectPresetImage(url) {
+      document.getElementById('inp-image').value = url;
+      const toast = document.getElementById("toast-message");
+      document.getElementById("toast-icon").textContent = "🖼️";
+      document.getElementById("toast-text").textContent = "สลับภาพตัวอย่างสินค้าเรียบร้อย!";
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 1500);
+    }
+  </script>
+
+  <script type="module">
+    // นำเข้าโมดูล Firebase เวอร์ชัน 12.15.0 ตามที่คุณระบุอย่างถูกต้อง
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged, signInWithEmailAndPassword, createUserWithEmailAndPassword, signOut } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-auth.js";
+    import { getFirestore, doc, collection, addDoc, onSnapshot, deleteDoc, updateDoc } from "https://www.gstatic.com/firebasejs/12.15.0/firebase-firestore.js";
+
+    // ตั้งค่าโครงสร้าง Firebase Configuration จากบัญชีของคุณ
+    const firebaseConfig = {
+      apiKey: "AIzaSyDqyfG7Tu-Ln5dCUOBz2m5UvFCnGpm0CaA",
+      authDomain: "onplus-2.firebaseapp.com",
+      databaseURL: "https://onplus-2-default-rtdb.asia-southeast1.firebasedatabase.app",
+      projectId: "onplus-2",
+      storageBucket: "onplus-2.firebasestorage.app",
+      messagingSenderId: "323144413695",
+      appId: "1:323144413695:web:8214d1d780d2abe2a8b7ca"
+    };
+
+    let db = null;
+    let auth = null;
+    let appId = 'onplus-2';
+    let isDemoMode = false;
+
+    // ตรวจสอบความพร้อมของสิทธิ์และการเข้าถึงระบบคลาวด์จริง
+    try {
+      let configToUse = firebaseConfig;
+      // หากรันในโปรแกรมรวบรวมข้อมูลพิเศษ ให้ใช้ค่าตัวแปรเสริมเพื่อเชื่อมต่ออย่างยืดหยุ่น
+      if (typeof __firebase_config !== 'undefined' && __firebase_config) {
+        configToUse = JSON.parse(__firebase_config);
+      }
+      
+      const app = initializeApp(configToUse);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      appId = typeof __app_id !== 'undefined' ? __app_id : 'onplus-2';
+      isDemoMode = false;
+    } catch (e) {
+      console.warn("เข้าสู่สภาวะเก็บข้อมูลแบบ LocalStorage (เนื่องจากการเชื่อมต่อบริการหลักเกิดขัดข้อง):", e);
+      isDemoMode = true;
+    }
+
+    let products = [];
+    let orders = [];
+    let loginHistory = [];
+    let cart = [];
+    let user = null;
+    let userRole = 'buyer';
+    let isRegisterMode = false;
+
+    // ตรวจหาข้อมูลที่เก็บไว้ภายในเบราว์เซอร์ล่วงหน้า (เพื่อป้องกันข้อมูลสูญหายเมื่อกดรีเฟรชในทุกกรณี)
+    function loadSavedLocalData() {
+      try {
+        const localProducts = localStorage.getItem('onplus_local_products');
+        const localOrders = localStorage.getItem('onplus_local_orders');
+        const localLogins = localStorage.getItem('onplus_local_logins');
+        
+        if (localProducts) products = JSON.parse(localProducts);
+        if (localOrders) orders = JSON.parse(localOrders);
+        if (localLogins) loginHistory = JSON.parse(localLogins);
+      } catch (err) {
+        console.error("เกิดข้อผิดพลาดในการดึงข้อมูลสำรองบนเบราว์เซอร์:", err);
+      }
+    }
+
+    // ฟังก์ชันเขียนข้อมูลทับบนเครื่องเบราว์เซอร์อัตโนมัติเมื่อมีการเปลี่ยนแปลงใดๆ
+    function saveToLocalStore() {
+      try {
+        localStorage.setItem('onplus_local_products', JSON.stringify(products));
+        localStorage.setItem('onplus_local_orders', JSON.stringify(orders));
+        localStorage.setItem('onplus_local_logins', JSON.stringify(loginHistory));
+      } catch (err) {
+        console.error("ไม่สามารถบันทึกข้อมูลสำรองบนเบราว์เซอร์ได้:", err);
+      }
+    }
+
+    // ระบบกรองหมวดหมู่ผู้ใช้
+    let currentCategoryFilter = 'all';
+    const categories = [
+      { id: 'all', name: 'ทั้งหมด', emoji: '🌐' },
+      { id: 'ตลาดนัดในจังหวัด', name: 'ตลาดนัดในจังหวัด', emoji: '🎪' },
+      { id: 'ผลไม้ในจังหวัด', name: 'ผลไม้ในจังหวัด', emoji: '🍊' },
+      { id: 'อาหารทะเลในจังหวัด', name: 'อาหารทะเลในจังหวัด', emoji: '🦀' },
+      { id: 'ร้านอาหารในจังหวัด', name: 'ร้านอาหารในจังหวัด', emoji: '🍲' },
+      { id: 'ของดีแม่กลอง (อื่นๆ)', name: 'ของดีแม่กลอง (อื่นๆ)', emoji: '🎁' },
+      { id: 'ของฝากและขนมหวาน', name: 'ของฝากและขนมหวาน', emoji: '🍡' }
+    ];
+
+    const detailModal = document.getElementById("detail-modal");
+    const detailImg = document.getElementById("detail-img");
+    const detailEmojiContainer = document.getElementById("detail-emoji-container");
+    const detailCategory = document.getElementById("detail-category");
+    const detailName = document.getElementById("detail-name");
+    const detailPrice = document.getElementById("detail-price");
+    const detailStock = document.getElementById("detail-stock");
+    const detailDesc = document.getElementById("detail-desc");
+    
+    // Elements พิกัดและร้านค้า
+    const detailLocationContainer = document.getElementById("detail-location-container");
+    const detailShop = document.getElementById("detail-shop");
+    const detailLocation = document.getElementById("detail-location");
+    
+    const detailBtnAddToCart = document.getElementById("detail-btn-add-to-cart");
+    const detailModalClose = document.getElementById("detail-modal-close");
+    let activeProductDetail = null;
+
+    // ระบบยืนยันการลบประวัติ
+    const btnClearOrders = document.getElementById("btn-clear-orders");
+    const confirmModal = document.getElementById("confirm-modal");
+    const confirmModalCancel = document.getElementById("confirm-modal-cancel");
+    const confirmModalYes = document.getElementById("confirm-modal-yes");
+
+    function openProductDetail(product) {
+      activeProductDetail = product;
+      detailName.textContent = product.name;
+      detailCategory.textContent = product.category || "ของดีทั่วไป";
+      detailPrice.textContent = `฿${parseFloat(product.price).toLocaleString()}`;
+      
+      if (product.description && product.description.trim() !== "") {
+        detailDesc.textContent = product.description;
+      } else {
+        detailDesc.textContent = "ไม่มีรายละเอียดเพิ่มเติมสำหรับรายการนี้";
+      }
+
+      // แสดงพิกัดและร้านค้าหากมีข้อมูล
+      if (product.shopName || product.location) {
+        detailLocationContainer.classList.remove("hidden");
+        detailShop.textContent = product.shopName || "ไม่ระบุชื่อร้านค้า";
+        detailLocation.textContent = product.location || "ไม่ระบุพิกัดที่แน่ชัด";
+      } else {
+        detailLocationContainer.classList.add("hidden");
+      }
+
+      if (product.stock > 0) {
+        detailStock.textContent = `พร้อมให้บริการ ${product.stock} รายการ`;
+        detailStock.className = "text-xs font-bold px-2.5 py-1 rounded bg-emerald-100 text-emerald-800 border border-emerald-200 inline-block mt-1";
+        detailBtnAddToCart.disabled = false;
+        detailBtnAddToCart.innerHTML = `<span>🛒</span> เพิ่มของชิ้นนี้ลงตะกร้าสินค้า`;
+        detailBtnAddToCart.className = "w-full py-3.5 bg-emerald-600 hover:bg-emerald-700 text-white rounded-xl font-bold transition-all text-sm flex justify-center items-center gap-2 shadow-lg shadow-emerald-100 active:scale-[0.98]";
+      } else {
+        detailStock.textContent = "สินค้าหมดคลัง/เต็มแล้ว";
+        detailStock.className = "text-xs font-bold px-2.5 py-1 rounded bg-rose-100 text-rose-800 border border-rose-200 inline-block mt-1";
+        detailBtnAddToCart.disabled = true;
+        detailBtnAddToCart.innerHTML = `<span>❌</span> ไม่สามารถเพิ่มได้เนื่องจากเต็มแล้ว`;
+        detailBtnAddToCart.className = "w-full py-3.5 bg-slate-100 text-slate-400 rounded-xl font-bold text-sm flex justify-center items-center gap-2 cursor-not-allowed";
+      }
+
+      if (product.imageUrl && product.imageUrl.trim() !== "") {
+        detailImg.src = product.imageUrl;
+        detailImg.classList.remove("hidden");
+        detailEmojiContainer.classList.add("hidden");
+        detailImg.onerror = () => {
+          detailImg.classList.add("hidden");
+          detailEmojiContainer.textContent = product.emoji || "📦";
+          detailEmojiContainer.classList.remove("hidden");
+        };
+      } else {
+        detailImg.classList.add("hidden");
+        detailEmojiContainer.textContent = product.emoji || "📦";
+        detailEmojiContainer.classList.remove("hidden");
+      }
+
+      detailModal.classList.remove("hidden");
+      setTimeout(() => {
+        detailModal.firstElementChild.classList.remove("scale-95");
+        detailModal.firstElementChild.classList.add("scale-100");
+      }, 20);
+    }
+
+    function closeProductDetail() {
+      detailModal.firstElementChild.classList.remove("scale-100");
+      detailModal.firstElementChild.classList.add("scale-95");
+      setTimeout(() => detailModal.classList.add("hidden"), 150);
+    }
+
+    detailModalClose.addEventListener("click", closeProductDetail);
+    detailModal.addEventListener("click", (e) => { if (e.target === detailModal) closeProductDetail(); });
+    detailBtnAddToCart.addEventListener("click", () => {
+      if (activeProductDetail) {
+        addToCart(activeProductDetail);
+        showToast(`เพิ่ม "${activeProductDetail.name}" เรียบร้อย!`, activeProductDetail.emoji || "🛒");
+      }
+    });
+
+    function showToast(text, icon = "ℹ️") {
+      const toast = document.getElementById("toast-message");
+      document.getElementById("toast-icon").textContent = icon;
+      document.getElementById("toast-text").textContent = text;
+      toast.classList.remove("hidden");
+      setTimeout(() => toast.classList.add("hidden"), 3000);
+    }
+
+    const tabBtnBuyer = document.getElementById("tab-btn-buyer");
+    const tabBtnSeller = document.getElementById("tab-btn-seller");
+    const authForm = document.getElementById("auth-form");
+    const buyerPanel = document.getElementById("buyer-panel");
+
+    tabBtnBuyer.addEventListener("click", () => {
+      userRole = 'buyer';
+      tabBtnBuyer.className = "py-2.5 rounded-xl text-sm font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition";
+      tabBtnSeller.className = "py-2.5 rounded-xl text-sm font-bold border border-slate-200 text-slate-500 hover:bg-slate-50 transition";
+      authForm.classList.add("hidden");
+      buyerPanel.classList.remove("hidden");
+    });
+
+    tabBtnSeller.addEventListener("click", () => {
+      userRole = 'seller';
+      tabBtnSeller.className = "py-2.5 rounded-xl text-sm font-bold border-2 border-emerald-500 bg-emerald-50 text-emerald-700 transition";
+      tabBtnBuyer.className = "py-2.5 rounded-xl text-sm font-bold border border-slate-200 text-slate-500 hover:bg-slate-50 transition";
+      buyerPanel.classList.add("hidden");
+      authForm.classList.remove("hidden");
+    });
+
+    const sections = {
+      pos: document.getElementById("section-pos"),
+      inventory: document.getElementById("section-inventory"),
+      sales: document.getElementById("section-sales")
+    };
+    const buttons = {
+      pos: document.getElementById("btn-pos"),
+      inventory: document.getElementById("btn-inventory"),
+      sales: document.getElementById("btn-sales")
+    };
+
+    function switchTab(targetTab) {
+      Object.keys(sections).forEach(tab => {
+        if (tab === targetTab) {
+          sections[tab].classList.remove("hidden");
+          sections[tab].classList.add("block");
+          buttons[tab].className = "px-3 py-1.5 rounded-lg text-sm font-semibold transition bg-white text-emerald-700";
+        } else {
+          sections[tab].classList.remove("block");
+          sections[tab].classList.add("hidden");
+          buttons[tab].className = "px-3 py-1.5 rounded-lg text-sm font-semibold transition text-white hover:bg-emerald-600";
+        }
+      });
+    }
+
+    buttons.pos.addEventListener("click", () => switchTab("pos"));
+    buttons.inventory.addEventListener("click", () => {
+      if (userRole !== 'seller') {
+        showToast("สิทธิ์ผู้ซื้อไม่สามารถเข้าดูหน้าจัดการคลังได้", "⚠️");
+        return;
+      }
+      switchTab("inventory");
+    });
+    buttons.sales.addEventListener("click", () => switchTab("sales"));
+
+    const btnAuthSwitch = document.getElementById("btn-auth-switch");
+    btnAuthSwitch.addEventListener("click", () => {
+      isRegisterMode = !isRegisterMode;
+      document.getElementById("btn-auth-primary").innerHTML = isRegisterMode ? "📝 สมัครสมาชิกผู้ขาย" : "🔑 ลงชื่อเข้าใช้ (ผู้ขาย)";
+      document.getElementById("auth-switch-text").textContent = isRegisterMode ? "มีบัญชีอยู่แล้วใช่หรือไม่?" : "ยังไม่มีบัญชีผู้ขายใช่หรือไม่?";
+      btnAuthSwitch.textContent = isRegisterMode ? "เข้าสู่ระบบที่นี่" : "สมัครสมาชิกที่นี่";
+    });
+
+    document.getElementById("btn-signout").addEventListener("click", async () => {
+      // เมื่อ Logout ในโหมด LocalStorage ให้รีเซ็ตเซสชันของผู้ใช้
+      if (isDemoMode) {
+        user = null; cart = []; updateCartUI();
+        localStorage.removeItem('onplus_active_user');
+        localStorage.removeItem('onplus_active_role');
+        showToast("ออกจากระบบและลบเซสชันในอุปกรณ์แล้ว", "🚪");
+        handleAuthState(null);
+        return;
+      }
+      try {
+        await signOut(auth); cart = []; updateCartUI(); showToast("ออกจากระบบสำเร็จ", "🚪");
+      } catch (err) { showToast("ออกจากระบบไม่สำเร็จ", "❌"); }
+    });
+
+    async function recordLoginSession(authenticatedUser, role) {
+      const email = authenticatedUser.email || "ผู้ใช้งานแอป (Guest)";
+      const userRoleLabel = role === 'seller' ? "ร้านค้า (Seller)" : "ผู้ซื้อ/ค้นหา (Buyer)";
+      const timestamp = Date.now();
+      
+      if (isDemoMode) {
+        loginHistory.unshift({ id: "log_" + timestamp, email, role: userRoleLabel, timestamp });
+        saveToLocalStore();
+        updateLoginHistoryUI(); 
+        return;
+      }
+      try {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'login_history'), { email, role: userRoleLabel, timestamp });
+      } catch (err) {}
+    }
+
+    document.getElementById("auth-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const email = document.getElementById("auth-email").value.trim();
+      const password = document.getElementById("auth-password").value;
+      if (password.length < 6) return showToast("รหัสผ่านต้องมีความยาวอย่างน้อย 6 ตัวอักษร", "⚠️");
+
+      if (isDemoMode) {
+        userRole = 'seller'; user = { uid: "demo-seller-99", email, isAnonymous: false };
+        localStorage.setItem('onplus_active_user', JSON.stringify(user));
+        localStorage.setItem('onplus_active_role', userRole);
+        handleAuthState(user); await recordLoginSession(user, 'seller');
+        showToast("เข้าสู่ระบบร้านค้าสำเร็จ!", "👨‍🌾"); return;
+      }
+      try {
+        document.getElementById("loading-screen").classList.remove("hidden");
+        if (isRegisterMode) {
+          await createUserWithEmailAndPassword(auth, email, password); showToast("สมัครสมาชิกร้านค้าสำเร็จ!", "🎉");
+        } else {
+          await signInWithEmailAndPassword(auth, email, password); showToast("ร้านค้าเข้าระบบเรียบร้อย!", "👨‍🌾");
+        }
+        userRole = 'seller';
+      } catch (err) { showToast("รหัสผ่านไม่ถูกต้องหรือเกิดข้อผิดพลาด", "❌"); } 
+      finally { document.getElementById("loading-screen").classList.add("hidden"); }
+    });
+
+    document.getElementById("btn-auth-guest").addEventListener("click", async () => {
+      userRole = 'buyer';
+      if (isDemoMode) {
+        user = { uid: "demo-buyer-100", email: null, isAnonymous: true };
+        localStorage.setItem('onplus_active_user', JSON.stringify(user));
+        localStorage.setItem('onplus_active_role', userRole);
+        handleAuthState(user); await recordLoginSession(user, 'buyer');
+        showToast("ยินดีต้อนรับสู่ตลาดออนพลัส!", "🛍️"); return;
+      }
+      try {
+        document.getElementById("loading-screen").classList.remove("hidden");
+        await signInAnonymously(auth); showToast("ยินดีต้อนรับสู่ตลาดออนพลัส!", "🛍️");
+      } catch (err) { showToast("เกิดข้อผิดพลาดในการเชื่อมต่อ", "❌"); } 
+      finally { document.getElementById("loading-screen").classList.add("hidden"); }
+    });
+
+    function renderCategoryFilters() {
+      const bar = document.getElementById("category-filter-bar");
+      if (!bar) return;
+      bar.innerHTML = "";
+      categories.forEach(cat => {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `shrink-0 px-4 py-2 rounded-xl text-xs font-bold transition-all snap-start flex items-center gap-1.5 border ${
+          currentCategoryFilter === cat.id
+            ? "bg-emerald-600 text-white border-emerald-600 shadow-sm"
+            : "bg-white text-slate-600 border-slate-200 hover:bg-slate-50"
+        }`;
+        btn.innerHTML = `<span>${cat.emoji}</span> ${cat.name}`;
+        btn.addEventListener("click", () => {
+          currentCategoryFilter = cat.id;
+          renderCategoryFilters();
+          updatePOSUI();
+        });
+        bar.appendChild(btn);
+      });
+    }
+
+    function handleAuthState(currentUser) {
+      user = currentUser;
+      const authSection = document.getElementById("auth-section");
+      const mainAppContent = document.getElementById("main-app-content");
+      const headerRoleBadge = document.getElementById("header-role-badge");
+      const btnInventory = document.getElementById("btn-inventory");
+
+      if (user) {
+        authSection.classList.add("hidden"); mainAppContent.classList.remove("hidden");
+        if (userRole === 'seller') {
+          btnInventory.classList.remove("hidden");
+          headerRoleBadge.textContent = "👨‍🌾 ร้านค้า/แอดมิน";
+          headerRoleBadge.className = "bg-amber-400 text-amber-950 font-bold px-2 py-0.5 rounded text-[10px]";
+          document.getElementById("header-user-display").textContent = `📧 ${user.email || 'seller@onplus.com'}`;
+          document.getElementById("login-history-card").classList.remove("hidden");
+          document.getElementById("sales-grid").className = "grid grid-cols-1 lg:grid-cols-2 gap-6";
+          if (btnClearOrders) btnClearOrders.classList.remove("hidden");
+        } else {
+          btnInventory.classList.add("hidden");
+          headerRoleBadge.textContent = "🛍️ ผู้ซื้อ/นักท่องเที่ยว";
+          headerRoleBadge.className = "bg-blue-400 text-blue-950 font-bold px-2 py-0.5 rounded text-[10px]";
+          document.getElementById("header-user-display").textContent = "👤 ลูกค้าทั่วไป";
+          document.getElementById("login-history-card").classList.add("hidden");
+          document.getElementById("sales-grid").className = "grid grid-cols-1 gap-6";
+          if (btnClearOrders) btnClearOrders.classList.add("hidden");
+        }
+
+        renderCategoryFilters();
+
+        if (isDemoMode) {
+          // โหลดข้อมูลเก่าที่เซฟไว้ หรือเซ็ตอัปโครงสร้างเริ่มต้น
+          loadSavedLocalData();
+          initDemoProducts();
+        } else { 
+          subscribeToFirestore(); 
+          recordLoginSession(user, userRole); 
+        }
+        switchTab("pos");
+      } else {
+        authSection.classList.remove("hidden"); mainAppContent.classList.add("hidden");
+        document.getElementById("loading-screen").classList.add("hidden");
+      }
+    }
+
+    let hasSubscribed = false;
+    if (!isDemoMode && auth) {
+      onAuthStateChanged(auth, (u) => {
+        if (u) { userRole = u.isAnonymous ? 'buyer' : 'seller'; handleAuthState(u); } 
+        else handleAuthState(null);
+      });
+    }
+
+    function subscribeToFirestore() {
+      if (!user || isDemoMode || hasSubscribed) return;
+      hasSubscribed = true;
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'products'), (snapshot) => {
+        products = []; snapshot.forEach(doc => products.push({ id: doc.id, ...doc.data() }));
+        updatePOSUI(); updateInventoryUI();
+        if (activeProductDetail) {
+          const freshProd = products.find(p => p.id === activeProductDetail.id);
+          if (freshProd) openProductDetail(freshProd);
+        }
+      });
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'orders'), (snapshot) => {
+        orders = []; snapshot.forEach(doc => orders.push({ id: doc.id, ...doc.data() }));
+        orders.sort((a, b) => b.timestamp - a.timestamp); updateSalesUI();
+      });
+      onSnapshot(collection(db, 'artifacts', appId, 'public', 'data', 'login_history'), (snapshot) => {
+        loginHistory = []; snapshot.forEach(doc => loginHistory.push({ id: doc.id, ...doc.data() }));
+        loginHistory.sort((a, b) => b.timestamp - a.timestamp); updateLoginHistoryUI();
+      });
+    }
+
+    function initDemoProducts() {
+      document.getElementById("demo-banner").classList.remove("hidden");
+      
+      // ถ้าไม่มีข้อมูลเดิมใน LocalStorage เลย ให้โหลดข้อมูลจำลองพื้นฐานชุดแรก
+      if (products.length === 0) {
+        products = [
+          { 
+            id: "demo_1", name: "ปูไข่นึ่งนมสด", price: 1200, stock: 15, 
+            category: "อาหารทะเลในจังหวัด", emoji: "🦀", 
+            imageUrl: "https://images.unsplash.com/photo-1625937751853-df33f770fd1e?auto=format&fit=crop&w=300&q=80", 
+            description: "ปูไข่เนื้อแน่นๆ นึ่งนมสดหอมหวานมัน เสิร์ฟพร้อมน้ำจิ้มซีฟู้ดรสเด็ด แซ่บจัดจ้านถึงใจ",
+            shopName: "ร้านแดงอาหารทะเล",
+            location: "แม่กลอง สมุทรสงคราม (ใกล้ศาลากลางจังหวัด เดินทางจาก กทม. เพียง 1 ชั่วโมง)"
+          },
+          { 
+            id: "demo_2", name: "เซ็ตขนมไทยมงคล", price: 150, stock: 25, 
+            category: "ตลาดนัดในจังหวัด", emoji: "🍡", 
+            imageUrl: "https://images.unsplash.com/photo-1601000676770-07e15d8f61b0?auto=format&fit=crop&w=300&q=80", 
+            description: "รวมขนมไทยมงคล ทองหยิบ ทองหยอด ฝอยทอง ทำสดใหม่ทุกวัน หอมกลิ่นควันเทียน",
+            shopName: "ตลาดน้ำอัมพวา",
+            location: "โครงการอัมพวาชัยพัฒนานุรักษ์ (เปิด ศุกร์-อาทิตย์ 14.00-20.00 น.)"
+          },
+          { 
+            id: "demo_3", name: "ส้มโอขาวใหญ่ (เกรดส่งออก)", price: 120, stock: 30, 
+            category: "ผลไม้ในจังหวัด", emoji: "🍊", 
+            imageUrl: "https://images.unsplash.com/photo-1557800636-894a64c1696f?auto=format&fit=crop&w=300&q=80", 
+            description: "ส้มโอพันธุ์ขาวใหญ่สมุทรสงคราม รสหวานอมเปรี้ยวเล็กน้อย เกล็ดเนื้อสีน้ำผึ้งสวย",
+            shopName: "สวนลุงศิริ ส้มโอขาวใหญ่",
+            location: "อ.บางคนที สมุทรสงคราม (มีป้ายบอกทางจากวัดจุฬามณี)"
+          },
+          { 
+            id: "demo_4", name: "ปลาทูซาเตี๊ยะ", price: 180, stock: 20, 
+            category: "ร้านอาหารในจังหวัด", emoji: "🍲", 
+            imageUrl: "https://images.unsplash.com/photo-1548943487-a2e4f43b4850?auto=format&fit=crop&w=300&q=80", 
+            description: "ปลาทูต้มเค็มหวานสูตรโบราณ เคี่ยวจนก้างเปื่อย สามารถทานได้ทั้งตัว หอมกลิ่นน้ำตาลมะพร้าว",
+            shopName: "ร้านคุณเป๋า ดอนหอยหลอด",
+            location: "ดอนหอยหลอด สมุทรสงคราม (ขับรถเข้าไปสุดทาง ร้านอยู่ซ้ายมือริมทะเล)"
+          },
+          {
+            id: "demo_5", name: "กะปิคลองโคนแท้", price: 80, stock: 50,
+            category: "ของฝากและขนมหวาน", emoji: "🦐",
+            imageUrl: "https://images.unsplash.com/photo-1540189549336-e6e99c3679fe?auto=format&fit=crop&w=300&q=80",
+            description: "กะปิคลองโคนขึ้นชื่อ ผลิตจากตัวเคยตาส้มแท้บริสุทธิ์ หอมลึก ไม่เค็มจัด",
+            shopName: "วิสาหกิจชุมชนคลองโคน",
+            location: "ต.คลองโคน เมืองสมุทรสงคราม"
+          }
+        ];
+        saveToLocalStore();
+      }
+      updatePOSUI(); updateInventoryUI(); updateSalesUI(); updateLoginHistoryUI();
+    }
+
+    function updatePOSUI() {
+      const grid = document.getElementById("pos-products-grid");
+      grid.innerHTML = "";
+
+      // คัดกรองสินค้าตามหมวดหมู่ที่ถูกเลือก
+      const filteredProducts = currentCategoryFilter === 'all'
+        ? products
+        : products.filter(p => p.category === currentCategoryFilter);
+
+      if (filteredProducts.length === 0) {
+        grid.innerHTML = `<div class="col-span-full bg-white rounded-xl border p-12 text-center text-slate-400">ยังไม่มีข้อมูลในหมวดหมู่นี้</div>`;
+        return;
+      }
+
+      filteredProducts.forEach(product => {
+        const isOutOfStock = product.stock <= 0;
+        const card = document.createElement("div");
+        card.className = `bg-white rounded-2xl shadow-sm border p-3 text-left hover:shadow-md transition-all relative flex flex-col justify-between cursor-pointer group ${isOutOfStock ? 'opacity-60' : ''}`;
+        
+        const shopLabel = product.shopName ? `<p class="text-[10px] text-slate-500 line-clamp-1 mt-0.5 flex items-center gap-1"><span>🏪</span> ${product.shopName}</p>` : '';
+
+        card.innerHTML = `
+          <div class="h-28 w-full bg-slate-50 rounded-xl mb-3 overflow-hidden relative flex items-center justify-center border border-slate-100">
+            <div class="absolute top-2 right-2 bg-white/90 p-1.5 rounded-full shadow-sm text-slate-500 hover:text-emerald-600 z-10">📍</div>
+            ${product.imageUrl ? `<img class="w-full h-full object-cover group-hover:scale-105 transition-transform" src="${product.imageUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='flex';" />` : ''}
+            <div class="${product.imageUrl ? 'hidden' : 'flex'} absolute inset-0 bg-emerald-50 items-center justify-center text-4xl">${product.emoji || '📦'}</div>
+          </div>
+          <div class="flex-1 flex flex-col justify-between">
+            <div>
+              <span class="text-[10px] bg-emerald-50 text-emerald-700 px-2 py-0.5 rounded-full font-semibold inline-block mb-1 line-clamp-1">${product.category}</span>
+              <h3 class="font-bold text-slate-800 text-sm line-clamp-1 group-hover:text-emerald-700 transition">${product.name}</h3>
+              ${shopLabel}
+            </div>
+            <div class="flex justify-between items-end mt-3 w-full">
+              <span class="text-base font-extrabold text-emerald-600">฿${parseFloat(product.price).toLocaleString()}</span>
+            </div>
+            <button ${isOutOfStock ? 'disabled' : ''} class="btn-add-to-cart mt-3 w-full py-2.5 bg-emerald-600 hover:bg-emerald-700 disabled:bg-slate-100 disabled:text-slate-400 text-white rounded-xl text-xs font-bold transition flex justify-center items-center gap-1">
+              🛒 สั่งซื้อ / จองคิว
+            </button>
+          </div>
+        `;
+        card.addEventListener("click", (e) => { if (!e.target.closest(".btn-add-to-cart")) openProductDetail(product); });
+        card.querySelector(".btn-add-to-cart").addEventListener("click", (e) => { e.stopPropagation(); addToCart(product); });
+        grid.appendChild(card);
+      });
+    }
+
+    function addToCart(product) {
+      if (product.stock <= 0) return;
+      const existing = cart.find(item => item.id === product.id);
+      if (existing) {
+        if (existing.quantity >= product.stock) return showToast("ไม่สามารถจองเกินจำนวนรับรองได้", "⚠️");
+        existing.quantity += 1;
+      } else cart.push({ ...product, quantity: 1 });
+      updateCartUI();
+    }
+
+    function removeFromCart(id) {
+      const existing = cart.find(item => item.id !== undefined && item.id === id);
+      if (existing.quantity === 1) cart = cart.filter(item => item.id !== id);
+      else existing.quantity -= 1;
+      updateCartUI();
+    }
+
+    function updateCartUI() {
+      const container = document.getElementById("cart-items-container");
+      container.innerHTML = "";
+      if (cart.length === 0) {
+        container.innerHTML = `<div class="text-center text-slate-400 py-12"><span class="text-3xl block mb-2">📥</span><p class="text-sm">ตะกร้าว่างเปล่า</p></div>`;
+        document.getElementById("btn-checkout").disabled = true;
+        document.getElementById("btn-checkout").className = "w-full py-3 rounded-xl font-bold text-center transition flex justify-center items-center gap-2 bg-slate-100 text-slate-400 cursor-not-allowed";
+        document.getElementById("cart-total-qty").textContent = "0 ชิ้น";
+        document.getElementById("cart-total-price").textContent = "฿0";
+        return;
+      }
+
+      let totalQty = 0; let totalPrice = 0;
+      cart.forEach(item => {
+        totalQty += item.quantity; totalPrice += item.price * item.quantity;
+        const div = document.createElement("div");
+        div.className = "flex justify-between items-center bg-slate-50 p-2 rounded-xl border border-slate-100";
+        div.innerHTML = `
+          <div class="flex items-center gap-2 min-w-0">
+            <div class="w-8 h-8 shrink-0 rounded-lg bg-emerald-100 flex items-center justify-center overflow-hidden">
+              ${item.imageUrl ? `<img class="w-full h-full object-cover" src="${item.imageUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />` : ''}
+              <span class="text-sm" style="display:${item.imageUrl ? 'none' : 'block'}">${item.emoji || '📦'}</span>
+            </div>
+            <div class="min-w-0">
+              <h4 class="font-semibold text-slate-800 text-xs line-clamp-1">${item.name}</h4>
+              <p class="text-[10px] text-slate-500 line-clamp-1">${item.shopName || ''}</p>
+            </div>
+          </div>
+          <div class="flex items-center space-x-1.5 shrink-0 ml-2">
+            <button class="btn-minus w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs">-</button>
+            <span class="text-xs font-semibold w-4 text-center">${item.quantity}</span>
+            <button class="btn-plus w-6 h-6 bg-white border border-slate-200 rounded-full flex items-center justify-center text-slate-600 hover:bg-slate-100 text-xs">+</button>
+          </div>
+        `;
+        div.querySelector(".btn-minus").addEventListener("click", () => removeFromCart(item.id));
+        div.querySelector(".btn-plus").addEventListener("click", () => addToCart(item));
+        container.appendChild(div);
+      });
+
+      document.getElementById("cart-total-qty").textContent = `${totalQty} ชิ้น`;
+      document.getElementById("cart-total-price").textContent = `฿${totalPrice.toLocaleString()}`;
+      document.getElementById("btn-checkout").disabled = false;
+      document.getElementById("btn-checkout").className = "w-full py-3 rounded-xl font-bold text-center transition flex justify-center items-center gap-2 bg-emerald-600 text-white hover:bg-emerald-700 shadow-md active:scale-95";
+    }
+
+    document.getElementById("btn-checkout").addEventListener("click", async () => {
+      if (cart.length === 0) return;
+      const totalPrice = cart.reduce((sum, item) => sum + (item.price * item.quantity), 0);
+
+      if (isDemoMode) {
+        orders.unshift({ id: "demo_" + Math.random().toString(36).substr(2, 9), items: cart, totalPrice, timestamp: Date.now() });
+        cart.forEach(item => { const p = products.find(p => p.id === item.id); if (p) p.stock = Math.max(0, p.stock - item.quantity); });
+        cart = []; 
+        saveToLocalStore(); // บันทึกสภาวะลงระบบความจำเบราว์เซอร์
+        updateCartUI(); updatePOSUI(); updateInventoryUI(); updateSalesUI();
+        showToast("สั่งซื้อ/สำรองคิวสำเร็จ!", "✅"); switchTab("sales"); return;
+      }
+      if (!user) return;
+      try {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'orders'), { items: cart, totalPrice, timestamp: Date.now() });
+        for (const item of cart) {
+          const originalProd = products.find(p => p.id === item.id);
+          if (originalProd) await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', item.id), { stock: Math.max(0, originalProd.stock - item.quantity) });
+        }
+        cart = []; updateCartUI(); showToast("สั่งซื้อและอัปเดตระบบเรียบร้อย!", "✅"); switchTab("sales");
+      } catch (err) { showToast("ทำรายการล้มเหลว", "❌"); }
+    });
+
+    document.getElementById("add-product-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      if (userRole !== 'seller') return showToast("สิทธิ์ผู้ซื้อไม่สามารถเพิ่มข้อมูลได้", "⚠️");
+
+      const name = document.getElementById("inp-name").value.trim();
+      const price = parseFloat(document.getElementById("inp-price").value);
+      const stock = parseInt(document.getElementById("inp-stock").value);
+      const category = document.getElementById("inp-category").value;
+      const emoji = document.getElementById("inp-emoji").value;
+      const imageUrl = document.getElementById("inp-image").value.trim();
+      const description = document.getElementById("inp-description").value.trim();
+      const shopName = document.getElementById("inp-shop").value.trim();
+      const location = document.getElementById("inp-location").value.trim();
+      if (!name || isNaN(price) || isNaN(stock)) return;
+
+      const createdBy = user ? (user.email || "Guest") : "Unknown";
+      const payload = { name, price, stock, category, emoji, imageUrl, description, shopName, location, createdBy, timestamp: Date.now() };
+
+      if (isDemoMode) {
+        products.push({ id: "demo_" + Date.now(), ...payload });
+        saveToLocalStore(); // เซฟข้อมูลลง localStorage ทันทีเมื่อเพิ่มพิกัด/สินค้าใหม่
+        updatePOSUI(); updateInventoryUI();
+        e.target.reset(); document.getElementById("inp-emoji").value = "📦";
+        showToast(`เพิ่มพิกัด "${name}" สำเร็จ!`, "✅"); return;
+      }
+      if (!user) return;
+      try {
+        await addDoc(collection(db, 'artifacts', appId, 'public', 'data', 'products'), payload);
+        e.target.reset(); document.getElementById("inp-emoji").value = "📦"; showToast(`เพิ่มพิกัดบนคลาวด์เรียบร้อย!`, "✅");
+      } catch (err) { showToast("บันทึกไม่สำเร็จ", "❌"); }
+    });
+
+    async function adjustStock(productId, amount) {
+      if (userRole !== 'seller') return;
+      const product = products.find(p => p.id === productId); if (!product) return;
+      const newStock = Math.max(0, product.stock + amount);
+
+      if (isDemoMode) { 
+        product.stock = newStock; 
+        saveToLocalStore(); // เซฟสต็อกลงหน่วยความจำเครื่อง
+        updatePOSUI(); updateInventoryUI(); 
+        return; 
+      }
+      if (!user) return;
+      try { await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', productId), { stock: newStock }); } 
+      catch (err) { showToast("อัปเดตไม่สำเร็จ", "❌"); }
+    }
+
+    function updateInventoryUI() {
+      const tbody = document.getElementById("inventory-table-body");
+      if (!tbody) return; tbody.innerHTML = "";
+      document.getElementById("inventory-count").textContent = `ทั้งหมด ${products.length} รายการ`;
+
+      if (products.length === 0) return tbody.innerHTML = `<tr><td colSpan="5" class="text-center py-12 text-slate-400">ยังไม่มีข้อมูลในระบบ</td></tr>`;
+
+      products.forEach(product => {
+        const tr = document.createElement("tr");
+        tr.className = "hover:bg-slate-50 transition border-b border-slate-100";
+        tr.innerHTML = `
+          <td class="py-3 px-4 font-semibold text-slate-800 flex items-center gap-3 min-w-[200px]">
+            <div class="w-10 h-10 shrink-0 rounded-xl bg-slate-100 flex items-center justify-center overflow-hidden border">
+              ${product.imageUrl ? `<img class="w-full h-full object-cover" src="${product.imageUrl}" onerror="this.style.display='none'; this.nextElementSibling.style.display='block';" />` : ''}
+              <span class="text-lg" style="display:${product.imageUrl ? 'none' : 'block'}">${product.emoji || '📦'}</span>
+            </div>
+            <div>
+              <p class="text-xs md:text-sm text-slate-800 line-clamp-1">${product.name}</p>
+              ${product.shopName ? `<p class="text-[9px] text-emerald-600 line-clamp-1">🏪 ${product.shopName}</p>` : ''}
+            </div>
+          </td>
+          <td class="py-3 px-4 text-slate-500 text-xs min-w-[120px]"><span class="bg-slate-100 text-slate-600 px-2 py-0.5 rounded text-[10px] font-medium">${product.category}</span></td>
+          <td class="py-3 px-4 text-right font-bold text-emerald-600 min-w-[80px]">฿${parseFloat(product.price).toLocaleString()}</td>
+          <td class="py-3 px-4 text-center min-w-[100px]">
+            <div class="flex items-center justify-center space-x-1">
+              <button class="btn-stock-minus px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 rounded font-bold text-xs">-</button>
+              <span class="px-1.5 py-0.5 rounded text-xs min-w-[32px] text-center ${product.stock > 5 ? 'bg-emerald-50 text-emerald-600' : 'bg-rose-50 text-rose-600'}">${product.stock}</span>
+              <button class="btn-stock-plus px-1.5 py-0.5 bg-slate-100 hover:bg-slate-200 rounded font-bold text-xs">+</button>
+            </div>
+          </td>
+          <td class="py-3 px-4 text-center"><button class="btn-delete text-slate-400 hover:text-rose-600 p-1 rounded hover:bg-rose-50 text-xs">🗑️ ลบ</button></td>
+        `;
+        tr.querySelector(".btn-stock-minus").addEventListener("click", () => adjustStock(product.id, -1));
+        tr.querySelector(".btn-stock-plus").addEventListener("click", () => adjustStock(product.id, 1));
+        tr.querySelector(".btn-delete").addEventListener("click", async () => {
+          if (userRole !== 'seller') return showToast("สิทธิ์ผู้ซื้อไม่สามารถแก้ไขได้", "⚠️");
+          if (isDemoMode) { 
+            products = products.filter(p => p.id !== product.id); 
+            saveToLocalStore(); // บันทึกค่าที่ถูกลบลงเครื่อง
+            updatePOSUI(); updateInventoryUI(); 
+            showToast("ลบข้อมูลจำลองเรียบร้อย", "🗑️"); 
+            return; 
+          }
+          try { await deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'products', product.id)); showToast("ลบข้อมูลเรียบร้อย", "🗑️"); } 
+          catch (err) { showToast("ไม่สามารถลบได้", "❌"); }
+        });
+        tbody.appendChild(tr);
+      });
+    }
+
+    function updateSalesUI() {
+      const totalRevenue = orders.reduce((sum, order) => sum + order.totalPrice, 0);
+      const totalOrders = orders.length;
+      document.getElementById("sales-total-revenue").textContent = `฿${totalRevenue.toLocaleString()}`;
+      document.getElementById("sales-total-orders").textContent = `${totalOrders} รายการ`;
+      document.getElementById("sales-avg-order").textContent = `฿${totalOrders > 0 ? Math.round(totalRevenue / totalOrders).toLocaleString() : 0}`;
+
+      const historyContainer = document.getElementById("order-history-container");
+      historyContainer.innerHTML = "";
+      if (totalOrders === 0) return historyContainer.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">ยังไม่มีรายการประวัติซื้อขาย</div>`;
+
+      orders.forEach(order => {
+        const orderDate = new Date(order.timestamp).toLocaleString('th-TH');
+        const itemsList = order.items.map(item => `<span class="bg-slate-100 text-slate-700 px-2 py-0.5 rounded text-[10px]">${item.emoji} ${item.name} (x${item.quantity})</span>`).join("");
+        const div = document.createElement("div");
+        div.className = "border border-slate-100 rounded-xl p-3.5 hover:bg-slate-50 transition flex flex-col md:flex-row md:items-center justify-between gap-4";
+        div.innerHTML = `
+          <div>
+            <div class="flex items-center gap-2">
+              <span class="font-bold text-slate-800 text-xs">ออเดอร์ #${order.id.slice(0, 6).toUpperCase()}</span>
+              <span class="text-[10px] text-slate-400">${orderDate}</span>
+            </div>
+            <div class="mt-1.5 flex flex-wrap gap-1.5">${itemsList}</div>
+          </div>
+          <div class="text-left md:text-right">
+            <p class="text-[10px] text-slate-400">ยอดรวมสุทธิ</p>
+            <p class="text-sm font-extrabold text-emerald-600">฿${parseFloat(order.totalPrice).toLocaleString()}</p>
+          </div>
+        `;
+        historyContainer.appendChild(div);
+      });
+    }
+
+    function updateLoginHistoryUI() {
+      const container = document.getElementById("login-history-container");
+      if (!container) return; container.innerHTML = "";
+      if (loginHistory.length === 0) return container.innerHTML = `<div class="text-center py-12 text-slate-400 text-sm">ยังไม่มีประวัติการเข้าใช้ระบบ</div>`;
+
+      loginHistory.forEach(log => {
+        const logDate = new Date(log.timestamp).toLocaleString('th-TH');
+        const isSeller = log.role.includes("ร้านค้า") || log.role.includes("Seller");
+        const div = document.createElement("div");
+        div.className = "p-3 border border-slate-100 rounded-xl bg-slate-50 flex items-center justify-between gap-3 text-xs hover:bg-white transition";
+        div.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div class="w-8 h-8 rounded-lg flex items-center justify-center text-base ${isSeller ? 'bg-amber-100' : 'bg-blue-100'}">${isSeller ? '👨‍🌾' : '🛒'}</div>
+            <div class="min-w-0">
+              <p class="font-bold text-slate-800 truncate">${log.email}</p>
+              <p class="text-[10px] text-slate-400 mt-0.5">${logDate}</p>
+            </div>
+          </div>
+          <span class="px-2 py-0.5 rounded-lg border text-[10px] font-bold shrink-0 ${isSeller ? 'bg-amber-50 text-amber-700' : 'bg-blue-50 text-blue-700'}">${log.role}</span>
+        `;
+        container.appendChild(div);
+      });
+    }
+
+    // --- ส่วนจัดการการยืนยันและการลบประวัติยอดขายทั้งหมด ---
+    if (btnClearOrders) {
+      btnClearOrders.addEventListener("click", () => {
+        confirmModal.classList.remove("hidden");
+        setTimeout(() => {
+          confirmModal.firstElementChild.classList.remove("scale-95");
+          confirmModal.firstElementChild.classList.add("scale-100");
+        }, 20);
+      });
+    }
+
+    const closeConfirmModal = () => {
+      confirmModal.firstElementChild.classList.remove("scale-100");
+      confirmModal.firstElementChild.classList.add("scale-95");
+      setTimeout(() => confirmModal.classList.add("hidden"), 150);
+    };
+
+    confirmModalCancel.addEventListener("click", closeConfirmModal);
+    confirmModal.addEventListener("click", (e) => { if (e.target === confirmModal) closeConfirmModal(); });
+
+    confirmModalYes.addEventListener("click", async () => {
+      closeConfirmModal();
+      if (isDemoMode) {
+        orders = [];
+        saveToLocalStore(); // รีเซ็ตประวัติในเครื่อง
+        updateSalesUI();
+        showToast("ล้างประวัติยอดขายเรียบร้อยแล้ว", "🗑️");
+        return;
+      }
+
+      if (!user) return;
+      try {
+        document.getElementById("loading-screen").classList.remove("hidden");
+        
+        // ดำเนินการลบประวัติคำสั่งซื้อทั้งหมดบนฐานข้อมูลคลาวด์ทีละออเดอร์
+        const deletePromises = orders.map(order => {
+          return deleteDoc(doc(db, 'artifacts', appId, 'public', 'data', 'orders', order.id));
+        });
+        
+        await Promise.all(deletePromises);
+        showToast("ล้างข้อมูลยอดขายทั้งหมดสำเร็จ!", "✅");
+      } catch (err) {
+        console.error("Clear orders error:", err);
+        showToast("ล้างประวัติข้อมูลไม่สำเร็จ", "❌");
+      } finally {
+        document.getElementById("loading-screen").classList.add("hidden");
+      }
+    });
+
+    const initAuth = async () => {
+      // ตรวจสอบเซสชันผู้ใช้ในความจำเครื่องก่อนเป็นอันดับแรก เพื่อออโต้ล็อกอินเมื่อรีเฟรชหน้าเว็บ
+      const savedUser = localStorage.getItem('onplus_active_user');
+      const savedRole = localStorage.getItem('onplus_active_role');
+      
+      if (savedUser && savedRole) {
+        user = JSON.parse(savedUser);
+        userRole = savedRole;
+        isDemoMode = true;
+        handleAuthState(user);
+        return;
+      }
+
+      if (isDemoMode) return handleAuthState(null);
+      try {
+        document.getElementById("loading-screen").classList.remove("hidden");
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          const userCredential = await signInWithCustomToken(auth, __initial_auth_token);
+          handleAuthState(userCredential.user);
+        } else {
+          const userCredential = await signInAnonymously(auth);
+          handleAuthState(userCredential.user);
+        }
+      } catch (e) {
+        // หากเชื่อมต่อเครือข่ายล้มเหลว ให้รันโหมดจำลองออฟไลน์แทนทันที
+        isDemoMode = true; 
+        handleAuthState(null);
+      } finally { 
+        document.getElementById("loading-screen").classList.add("hidden"); 
+      }
+    };
+
+    window.onload = initAuth;
+  </script>
+</body>
+</html>
